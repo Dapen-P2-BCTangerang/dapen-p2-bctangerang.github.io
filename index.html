@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DAPEN</title>
+<meta name="description" content="Pembuka aplikasi DAPEN">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0F2533">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DAPEN">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:#0F2533;color:#fff;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{min-height:100%;max-width:440px;margin:0 auto;display:flex;flex-direction:column;padding:32px 24px calc(24px + env(safe-area-inset-bottom))}
+.logo{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 0}
+.logo .ikon{width:120px;height:120px}
+.logo .kata{width:176px;height:auto;margin-top:12px}
+.aksi{display:flex;flex-direction:column;gap:12px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:52px;padding:0 20px;border-radius:12px;border:0;background:#E8A33D;color:#0F2533;font:inherit;font-size:16px;font-weight:700;text-decoration:none;cursor:pointer}
+.btn.dua{background:none;border:1px solid #4A6678;color:#fff}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+p{margin:0;font-size:14px;line-height:1.5;color:#C9D6DE;text-align:center}
+p b{color:#fff}
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">
+    <img class="ikon" src="ikon.svg" alt="">
+    <img class="kata" src="kata-dapen.png" alt="DAPEN, Data Penindakan">
+  </div>
+  <div class="aksi">
+    <p id="pesan" role="status">Masuk dengan akun Google yang sudah diberi akses.</p>
+    <button class="btn" id="pasang" type="button" hidden>Pasang di HP ini</button>
+    <a class="btn" id="buka" href="https://script.google.com/macros/s/AKfycbxxuzEWMmZESHqEQvbZIIJefMqCTcB_GubcCy4WK2u7lQhH6sGD7GMR1f6JAi2mBpKO/exec">Buka DAPEN</a>
+  </div>
+</main>
+<script>
+(function () {
+  var pesan = document.getElementById('pesan');
+  var pasang = document.getElementById('pasang');
+  var buka = document.getElementById('buka');
+  var terpasang = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  var iphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  var AWAL = pesan.textContent;
+  var ajakan = null;
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+
+  function utama(tombol) {
+    pasang.classList.toggle('dua', tombol !== pasang);
+    buka.classList.toggle('dua', tombol !== buka);
+  }
+
+  function segarkan() {
+    if (!navigator.onLine) { pesan.textContent = 'Tidak ada internet. Sambungkan HP, lalu tekan Buka DAPEN.'; return; }
+    if (!terpasang && iphone) { pesan.innerHTML = 'Untuk memasang di iPhone: tekan tombol <b>Bagikan</b> di Safari, lalu <b>Tambahkan ke Layar Utama</b>.'; return; }
+    pesan.textContent = AWAL;
+  }
+
+  // Terpasang: langsung ke DAPEN sekali tiap aplikasi dibuka. Saat pengguna kembali ke sini, tombol yang dipakai.
+  function lanjut() {
+    var sudah = false;
+    try { sudah = sessionStorage.getItem('dibuka') === '1'; sessionStorage.setItem('dibuka', '1'); } catch (e) { sudah = true; }
+    if (sudah || !navigator.onLine) return;
+    pesan.textContent = 'Membuka DAPEN…';
+    setTimeout(function () { location.href = buka.href; }, 700);
+  }
+
+  addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    ajakan = e;
+    pasang.hidden = false;
+    utama(pasang);
+  });
+  pasang.addEventListener('click', function () {
+    if (!ajakan) return;
+    ajakan.prompt();
+    ajakan.userChoice.then(function () { ajakan = null; pasang.hidden = true; utama(buka); });
+  });
+  addEventListener('appinstalled', function () {
+    pasang.hidden = true;
+    utama(buka);
+    pesan.textContent = 'DAPEN sudah terpasang. Buka dari ikon D di layar utama HP.';
+  });
+  addEventListener('online', segarkan);
+  addEventListener('offline', segarkan);
+  addEventListener('pageshow', function (e) { if (e.persisted) segarkan(); });
+
+  segarkan();
+  if (terpasang) lanjut();
+})();
+</script>
+</body>
+</html>
